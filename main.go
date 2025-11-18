@@ -10,6 +10,7 @@ import (
 const (
 	SIZE   = 100_000_000
 	CHUNKS = 8
+	LIMIT  = 100_000_000
 )
 
 // generateRandomElements generates random elements.
@@ -18,10 +19,9 @@ func generateRandomElements(size int) []int {
 	if size <= 0 {
 		return []int{}
 	}
-	rnd := rand.New(rand.NewSource(int64(size)))
-	genSl := make([]int,size)
+	genSl := make([]int, size)
 	for i := range genSl {
-		genSl[i] = rnd.Int()
+		genSl[i] = rand.Intn(LIMIT)
 	}
 	return genSl
 }
@@ -50,16 +50,19 @@ func maxChunks(data []int) int {
 	lenSl := len(data) / CHUNKS
 
 	var wg sync.WaitGroup
-	wg.Add(8)
-	maxSl := make([]int,CHUNKS)
+	wg.Add(CHUNKS)
+	maxSl := make([]int, CHUNKS)
 
 	for i := range CHUNKS {
 		start := i * lenSl
 		end := start + lenSl
-		go func(start, end int){
-			maxSl[i] = maximum(data[start:end])
+		if i == (CHUNKS - 1) {
+			end = len(data)
+		}
+		go func(nums []int) {
+			maxSl[i] = maximum(nums)
 			wg.Done()
-		}(start, end)
+		}(data[start:end])
 	}
 
 	wg.Wait()
@@ -69,7 +72,7 @@ func maxChunks(data []int) int {
 func main() {
 	fmt.Printf("Генерируем %d целых чисел\n", SIZE)
 	// ваш код здесь
-	mainSl := generateRandomElements(0)
+	mainSl := generateRandomElements(SIZE)
 
 	fmt.Println("Ищем максимальное значение в один поток")
 	// ваш код здесь
